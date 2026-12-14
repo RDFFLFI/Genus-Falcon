@@ -40,7 +40,7 @@ export const readExcelItems = (data = [], mappingValue = []) => {
 export const readExcelItemsMaterials = (
   data = [],
   mappingValue = [],
-  accountTitle = []
+  accountTitle = [],
 ) => {
   const groupedResult = {};
 
@@ -71,7 +71,7 @@ export const readExcelItemsMaterials = (
     }
 
     const accountTitleMapping = mappingValue.find(
-      (m) => m.name === "account_title"
+      (m) => m.name === "account_title",
     );
     if (accountTitleMapping) {
       const accTitleId = item[accountTitleMapping.value];
@@ -181,7 +181,7 @@ export const groupByAccountWithScopeOrderArray = (data) => {
 
     if (existing) {
       const exists = existing.scope_order.some(
-        (s) => s.charging_id === item.scope_order.charging_id
+        (s) => s.charging_id === item.scope_order.charging_id,
       );
       if (!exists) {
         existing.scope_order.push(item.scope_order);
@@ -209,13 +209,15 @@ export const exportExcel = async (data, exportHeader, filename) => {
         let value = source?.[header.value] ?? "";
         if (header.type === "date" && value) {
           value = dayjs(value).format("YYYY-MM-DD");
+        } else if (header.type === "time" && value) {
+          value = dayjs(value).format("hh:mm:ss A");
         }
 
         row[header.name] = value;
       });
 
       return row;
-    })
+    }),
   );
 
   const workbook = new ExcelJS.Workbook();

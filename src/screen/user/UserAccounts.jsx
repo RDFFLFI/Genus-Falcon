@@ -5,6 +5,8 @@ import {
   useArchiveUserMutation,
   useImportUserMutation,
   useUserResetMutation,
+    usePendingUsersQuery,
+
   useUsersQuery,
 } from "../../services/server/api/usersAPI";
 import useParamsHook from "../../services/hooks/useParamsHook";
@@ -56,8 +58,25 @@ const UserAccounts = () => {
     onSearchData,
     onRowChange,
     onSelectPage,
-  } = useParamsHook();
-  const { data, isFetching, isError, isSuccess } = useUsersQuery(params);
+   } = useParamsHook(true);
+  const { data, isFetching, isError, isSuccess } = useUsersQuery(params, {
+    skip: params.status === "pending"
+  });
+  const { data: pendingData, isFetching: pendingFetching, isError: pendingError, isSuccess: pendingSuccess } = usePendingUsersQuery(params, {
+    skip: params.status !== "pending"
+  });
+  const list = pendingData?.result ?? []; // fallback to empty array
+
+  console.log(list)
+  const transformPending = {
+    ...list,
+    data: list?.data?.map((item) => ({
+      ...item,
+      fullname: `${item.first_name} ${item.suffix || ""} ${item.last_name}`,
+      fullIdNo: `${item.id_prefix}-${item.id_no}`,
+      status: "Pending"
+    })),
+  }  
   const { data: charging } = useOneChargingQuery({
     status: "active",
     pagination: "none",
@@ -96,6 +115,22 @@ const UserAccounts = () => {
       sixth: "location_name",
     },
   ];
+
+  
+  const pendingHeader = [
+    {
+      name: "Employee ID",
+      value: "fullIdNo"
+    },
+    {
+      name: "Full Name",
+      value: "fullname"
+    },
+    {
+      name: "Username",
+      value: "username"
+    },
+  ]
 
   const importHeader = [
     { name: "account_code", value: "User ID" },
@@ -211,18 +246,18 @@ const UserAccounts = () => {
           justifyContent={"space-between"}
           alignItems={"center"}
         >
-          <StatusFilter params={params} onStatusChange={onStatusChange} />
+          <StatusFilter pending={true} params={params} onStatusChange={onStatusChange} />
           <AppSearch onSearch={onSearchData} />
         </Stack>
 
-        {isFetching ? (
+        {isFetching || pendingFetching ? (
           <MobileLoading />
-        ) : isError ? (
+        ) : isError || pendingError ? (
           <NoDataFound />
         ) : (
           <TableGrid
-            header={header}
-            items={data?.result}
+                header={params?.status !== "pending" ? header : pendingHeader}
+            items={params?.status !== "pending" ? data?.result : transformPending}
             onView={(v) => {
               dispatch(setUser(v));
               dispatch(setUserModal(true));
@@ -237,7 +272,7 @@ const UserAccounts = () => {
           />
         )}
       </Stack>
-      {isSuccess && (
+      {(isSuccess || pendingSuccess) && (
         <CustomPagination
           data={data?.result}
           onPageChange={onPageChange}
@@ -272,18 +307,53 @@ const UserAccounts = () => {
         params={params}
         anchorEl={anchorEl}
         setAnchorEl={setAnchorEl}
-        update={() => {
+        add={() => {
+          console.log("test")
           setAnchorEl(null);
           dispatch(setUserModal(true));
         }}
-        archive={() => {
-          setAnchorEl(null);
-          dispatch(setArchive(true));
-        }}
-        reset={() => {
-          setAnchorEl(null);
-          dispatch(setReset(true));
-        }}
+        {
+        ...(params.status !== "pending"
+          ? {
+            update: () => {
+              setAnchorEl(null);
+              dispatch(setUserModal(true));
+            }
+          }
+          : {})
+        }
+        {
+        ...(params.status !== "pending"
+          ? {
+            update: () => {
+              setAnchorEl(null);
+              dispatch(setUserModal(true));
+            }
+          }
+          : {})
+        }
+        {
+        ...(params.status !== "pending"
+          ? {
+            archive: () => {
+              setAnchorEl(null);
+              dispatch(setArchive(true));
+            }
+          }
+          : {})
+        }
+
+        {
+        ...(params.status !== "pending"
+          ? {
+            reset: () => {
+              setAnchorEl(null);
+              dispatch(setReset(true));
+            }
+          }
+
+          : {})
+        }
       />
 
       <AppPrompt

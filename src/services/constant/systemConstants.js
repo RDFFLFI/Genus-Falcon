@@ -111,11 +111,18 @@ const exportHeader = [
     type: "date",
   },
   {
+    name: "Time of Order",
+    value: "created_at",
+    source: "transaction",
+    type: "time",
+  },
+  {
     name: "Date Approved",
     value: "date_approved",
     source: "transaction",
     type: "date",
   },
+
   {
     name: "Requestor",
     value: "requestor_name",
@@ -171,6 +178,11 @@ const exportHeader = [
     value: "uom_code",
     source: "order",
   },
+    {
+    name: "Specs",
+    // value: "status",
+    source: "transaction",
+  },
   {
     name: "Quantity",
     value: "quantity",
@@ -206,6 +218,7 @@ const exportHeader = [
     value: "status",
     source: "transaction",
   },
+
 ];
 
 export { systemName, systemVariant, userRoles, exportHeader };

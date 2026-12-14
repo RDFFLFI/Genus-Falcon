@@ -122,12 +122,13 @@ const UserModal = () => {
   const submitHandler = async (submitData) => {
     const payload = {
       ...mapPayloadUser(submitData),
-      id: userData !== null ? userData?.id : null,
+      id: (userData !== null && userData?.status !== "Pending") ? userData?.id : null,
+      for_syncing: (userData?.status === "Pending" && true)
     };
 
     try {
       const res =
-        userData === null
+        (userData === null || userData?.status === "Pending")
           ? await createUser(payload).unwrap()
           : await updateUser(payload).unwrap();
       enqueueSnackbar(res?.message, { variant: "success" });
@@ -163,6 +164,21 @@ const UserModal = () => {
     });
     dispatch(setHasRun(true));
   };
+
+  const mapAddPendingForm = () => {
+    if (hasRun) return;
+    const mapUser = {
+      account_code: sedarData?.data?.find(
+        (item) => item?.general_info?.full_id_number === userData?.fullIdNo
+      ),
+      account_name: userData?.fullname,
+      username: userData?.username,
+    };
+    Object.entries(mapUser).forEach(([key, value]) => {
+      setValue(key, value);
+    });
+    dispatch(setHasRun(true));
+  }
 
   const handleCheckCharging = () => {
     const items = [
@@ -231,7 +247,7 @@ const UserModal = () => {
 
         dispatch(setChargingData(res?.data?.result || []));
       }
-    } catch (error) {}
+    } catch (error) { }
   };
 
   useEffect(() => {
@@ -246,11 +262,13 @@ const UserModal = () => {
 
   useEffect(() => {
     if (userData !== null) {
-      if (userData?.customer?.length > 10) {
+      if (userData?.customer?.length > 0) {
         running.current = true;
         chargingNoPagination();
         running.current = false;
-      } else {
+      } else if (userData?.status === "Pending") return
+
+      else {
         multipleFetch(
           userData?.customer,
           handleCheckCharging,
@@ -266,7 +284,10 @@ const UserModal = () => {
   }, [userData]);
 
   useEffect(() => {
-    if (
+    if (userData?.status === "Pending" && sedarData) {
+      mapAddPendingForm()
+    }
+    else if (
       sedarData &&
       chargingData &&
       userData !== null &&
@@ -308,9 +329,9 @@ const UserModal = () => {
       </DialogTitle>
 
       {!loadingCharging &&
-      !loadingRoles &&
-      !loadingSedar &&
-      !running.current ? (
+        !loadingRoles &&
+        !loadingSedar &&
+        !running.current ? (
         <form onSubmit={handleSubmit(submitHandler)}>
           <DialogContent>
             <Stack gap={0.5}>
@@ -523,7 +544,7 @@ const UserModal = () => {
                 size="small"
                 color="success"
               >
-                {userData === null ? "Submit" : "Update"}
+                {(userData === null || userData?.status === "Pending") ? "Submit" : "Update"}
               </Button>
               <Button
                 className="change-password-button"
